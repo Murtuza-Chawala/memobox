@@ -436,7 +436,7 @@ memobox --store .memobox status <id> pinned
 
 `memobox curate duplicates` 只会列出候选重复分组，不会自动合并它们。分组键由原始 `project`（精确匹配）和规范化后的 `subject`（转小写、将连字符 `-` 与下划线 `_` 视为空格，并折叠连续空白）共同决定，只有筛选后至少包含两条记忆的分组才会输出。例如在同一 `project` 下，`Release_notes`、` RELEASE-notes ` 和 `release  NOTES` 会归为一组，而 `release.notes` 或其他 `project` 中相同标题的记忆则不会归入该组。
 
-在合并命令中加上 `--dry-run --json`，可以预览按首次出现顺序去重的来源 ID、项目、工作区、团队、复查日期和待归档的 ID。省略 `--json` 可查看文本预览。未指定的项目、工作区和团队沿用第一条来源记忆的值，显式传入空字符串则清空对应字段。使用 `--no-archive-sources` 时，待归档列表为空。预览不会创建记忆或生成新 ID，也不会修改来源记忆。
+在合并命令中加上 `--dry-run --json`，可以预览按首次出现顺序去重的来源 ID、项目、工作区、团队、复查日期、合并后的 `importance` 和 `confidence`，以及待归档的 ID。省略 `--json` 可查看文本预览。未指定的项目、工作区和团队沿用第一条来源记忆的值，显式传入空字符串则清空对应字段。使用 `--no-archive-sources` 时，待归档列表为空。预览不会创建记忆或生成新 ID，也不会修改来源记忆。
 
 与沿用第一条来源记忆的范围字段（`project`、`workspace` 和 `team`）不同，`curate merge` 会取来源记忆中最高的 `importance` 等级和最低的 `confidence` 值，且不受来源顺序影响，并将 `0.0` 置信度保留为零值而非视作缺失（已有 `#39`/`#41` 回归测试覆盖）。例如，按任意顺序合并虚构示例 `critical`/`0.92`、`low`/`0.0` 和 `high`/`0.67`，结果始终为 `critical`/`0.0`。
 

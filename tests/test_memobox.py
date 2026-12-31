@@ -502,13 +502,17 @@ def test_curate_merge_review_deadline(
         (["task-1", "task-2"], ["--no-archive-sources"], ("first", "desk", "blue"), False),
     ],
 )
+@pytest.mark.parametrize("confidence", [0.0, 0.4])
 def test_curate_merge_preview_matches_commit_without_writes(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch,
     ids: list[str], options: list[str], scope: tuple[str, str, str], archive: bool,
+    confidence: float,
 ) -> None:
     store = JsonMemoBoxStore(tmp_path / "project")
-    store.add_mail(make_mail(1, project="first", workspace="desk", team="blue"))
-    store.add_mail(make_mail(2, project="second", workspace="lab", team="red"))
+    store.add_mail(make_mail(1, project="first", workspace="desk", team="blue",
+                             importance="critical", confidence=0.9))
+    store.add_mail(make_mail(2, project="second", workspace="lab", team="red",
+                             importance="low", confidence=confidence))
     before = {p: None if p.is_dir() else p.read_bytes() for p in store.root.rglob("*")}
     args = [
         "--store", str(store.root), "curate", "merge", *ids, "--subject", "Combined",
@@ -522,8 +526,11 @@ def test_curate_merge_preview_matches_commit_without_writes(
         guard.setattr(JsonMemoBoxStore, "add_mail", unexpected_write)
         guard.setattr(JsonMemoBoxStore, "update_status", unexpected_write)
         assert main([*args, "--dry-run"]) == 0
+        preview = json.loads(capsys.readouterr().out)
+        text_args = [arg for arg in args if arg != "--json"]
+        assert main([*text_args, "--dry-run"]) == 0
+        text_preview = capsys.readouterr().out
 
-    preview = json.loads(capsys.readouterr().out)
     assert preview == {
         "dry_run": True,
         "source_ids": ids[:2],
@@ -531,8 +538,11 @@ def test_curate_merge_preview_matches_commit_without_writes(
         "workspace": scope[1],
         "team": scope[2],
         "valid_until": "2028-03-01",
+        "importance": "critical",
+        "confidence": confidence,
         "archive_ids": ids[:2] if archive else [],
     }
+    assert f"importance='critical' confidence={confidence!r}" in text_preview.splitlines()
     assert {p: None if p.is_dir() else p.read_bytes() for p in store.root.rglob("*")} == before
 
     assert main(args) == 0
@@ -541,6 +551,8 @@ def test_curate_merge_preview_matches_commit_without_writes(
     merged = store.open_mail(result["merged_id"])
     assert (merged.project, merged.workspace, merged.team) == scope
     assert merged.valid_until == preview["valid_until"]
+    assert merged.importance == preview["importance"]
+    assert merged.confidence == preview["confidence"]
     archived = [i for i in result["source_ids"] if store.open_mail(i).status == "archived"]
     assert archived == preview["archive_ids"]
 

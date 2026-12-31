@@ -324,6 +324,8 @@ def cmd_curate_merge(store: JsonMemoBoxStore, args: argparse.Namespace) -> int:
                     "workspace": merged.workspace,
                     "team": merged.team,
                     "valid_until": merged.valid_until,
+                    "importance": merged.importance,
+                    "confidence": merged.confidence,
                     "archive_ids": archive_ids,
                 }
             )
@@ -332,6 +334,7 @@ def cmd_curate_merge(store: JsonMemoBoxStore, args: argparse.Namespace) -> int:
             print(f"Sources: {', '.join(source_ids)}")
             print(f"project={merged.project!r} workspace={merged.workspace!r} team={merged.team!r}")
             print(f"valid_until={merged.valid_until!r}")
+            print(f"importance={merged.importance!r} confidence={merged.confidence!r}")
             print(f"Archive: {', '.join(archive_ids) or '(none)'}")
         return 0
 
